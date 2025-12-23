@@ -1,0 +1,28 @@
+# Multi-stage build for Notification Service
+FROM maven:3.9.4-eclipse-temurin-17 AS builder
+
+WORKDIR /build
+
+# Copy parent pom
+COPY pom.xml .
+
+# Copy modules
+COPY common ./common
+COPY notification-service ./notification-service
+
+# Build
+RUN mvn clean package -DskipTests -pl notification-service -am
+
+# ==================== Notification Service ====================
+FROM eclipse-temurin:17-jre
+
+ARG JAR_FILE=notification-service/target/notification-service-1.0.0.jar
+ARG WORKDIR=/opt/foodordering
+
+WORKDIR ${WORKDIR}
+
+COPY --from=builder /build/${JAR_FILE} app.jar
+
+EXPOSE 8084
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

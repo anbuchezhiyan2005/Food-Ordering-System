@@ -1,0 +1,28 @@
+# Multi-stage build for Delivery Service
+FROM maven:3.9.4-eclipse-temurin-17 AS builder
+
+WORKDIR /build
+
+# Copy parent pom
+COPY pom.xml .
+
+# Copy modules
+COPY common ./common
+COPY delivery-service ./delivery-service
+
+# Build
+RUN mvn clean package -DskipTests -pl delivery-service -am
+
+# ==================== Delivery Service ====================
+FROM eclipse-temurin:17-jre
+
+ARG JAR_FILE=delivery-service/target/delivery-service-1.0.0.jar
+ARG WORKDIR=/opt/foodordering
+
+WORKDIR ${WORKDIR}
+
+COPY --from=builder /build/${JAR_FILE} app.jar
+
+EXPOSE 8083
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

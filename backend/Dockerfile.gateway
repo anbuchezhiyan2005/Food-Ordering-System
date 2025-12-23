@@ -1,0 +1,27 @@
+# Multi-stage build for API Gateway
+FROM maven:3.9.4-eclipse-temurin-17 AS builder
+
+WORKDIR /build
+
+# Copy parent pom
+COPY pom.xml .
+
+# Copy modules
+COPY api-gateway ./api-gateway
+
+# Build
+RUN mvn clean package -DskipTests -pl api-gateway -am
+
+# ==================== API Gateway ====================
+FROM eclipse-temurin:17-jre
+
+ARG JAR_FILE=api-gateway/target/api-gateway-1.0.0.jar
+ARG WORKDIR=/opt/foodordering
+
+WORKDIR ${WORKDIR}
+
+COPY --from=builder /build/${JAR_FILE} app.jar
+
+EXPOSE 8080
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
